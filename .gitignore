@@ -1,0 +1,45 @@
+# Build outputs
+build/
+out/
+cmake-build-*/
+
+# CMake generated files (if configured outside build/)
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+Testing/
+
+# Compiled objects, libraries, binaries
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.exp
+
+# Ninja
+.ninja_log
+.ninja_deps
+build.ninja
+rules.ninja
+
+# Editor swap/backup files
+*.swp
+*.swo
+*~
+
+# OS junk
+Thumbs.db
+Desktop.ini
+
+# Any hidden file or directory (editor/tool state, local config, etc.)
+.*
+!.gitignore

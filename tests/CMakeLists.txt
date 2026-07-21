@@ -1,0 +1,3 @@
+add_executable(test_environment test_environment.cpp)
+target_link_libraries(test_environment PRIVATE dmrg_core)
+add_test(NAME test_environment COMMAND test_environment)

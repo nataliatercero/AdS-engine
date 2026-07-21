@@ -1,0 +1,52 @@
+cmake_minimum_required(VERSION 3.24)
+project(dmrg_mps LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
+
+include(FetchContent)
+
+set(EIGEN_BUILD_DOC OFF CACHE BOOL "" FORCE)
+set(EIGEN_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+  eigen
+  GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
+  GIT_TAG 3.4.0
+  GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(eigen)
+
+FetchContent_Declare(
+  spectra
+  GIT_REPOSITORY https://github.com/yixuan/spectra.git
+  GIT_TAG v1.0.1
+  GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(spectra)
+
+add_library(dmrg_core
+  src/environment/environment.cpp
+  src/mps/mps.cpp
+  src/mpo/mpo.cpp
+  src/solver/dmrg.cpp
+)
+
+target_include_directories(dmrg_core PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(dmrg_core PUBLIC Eigen3::Eigen Spectra)
+
+target_compile_options(dmrg_core PUBLIC -Wall -Wextra -Wpedantic)
+
+enable_testing()
+add_subdirectory(tests)
