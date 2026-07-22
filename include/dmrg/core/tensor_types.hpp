@@ -10,6 +10,7 @@ using Index = Eigen::Index;
 
 using Tensor3 = Eigen::Tensor<Scalar, 3, Eigen::RowMajor>;
 using Tensor4 = Eigen::Tensor<Scalar, 4, Eigen::RowMajor>;
+using Tensor5 = Eigen::Tensor<Scalar, 5, Eigen::RowMajor>;
 
 using Matrix = Eigen::Matrix<Scalar, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 using Vector = Eigen::Matrix<Scalar, Eigen::Dynamic, 1>;

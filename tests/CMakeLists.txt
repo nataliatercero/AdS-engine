@@ -9,3 +9,11 @@ add_test(NAME test_mps COMMAND test_mps)
 add_executable(test_mpo test_mpo.cpp)
 target_link_libraries(test_mpo PRIVATE dmrg_core)
 add_test(NAME test_mpo COMMAND test_mpo)
+
+add_executable(test_effective_hamiltonian test_effective_hamiltonian.cpp)
+target_link_libraries(test_effective_hamiltonian PRIVATE dmrg_core)
+add_test(NAME test_effective_hamiltonian COMMAND test_effective_hamiltonian)
+
+add_executable(test_dmrg test_dmrg.cpp)
+target_link_libraries(test_dmrg PRIVATE dmrg_core)
+add_test(NAME test_dmrg COMMAND test_dmrg)

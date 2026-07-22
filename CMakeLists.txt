@@ -37,6 +37,7 @@ add_library(dmrg_core
   src/environment/environment.cpp
   src/mps/mps.cpp
   src/mpo/mpo.cpp
+  src/solver/effective_hamiltonian.cpp
   src/solver/dmrg.cpp
 )
 
@@ -47,6 +48,9 @@ target_include_directories(dmrg_core PUBLIC
 target_link_libraries(dmrg_core PUBLIC Eigen3::Eigen Spectra)
 
 target_compile_options(dmrg_core PUBLIC -Wall -Wextra -Wpedantic)
+
+add_executable(dmrg_ising apps/main.cpp)
+target_link_libraries(dmrg_ising PRIVATE dmrg_core)
 
 enable_testing()
 add_subdirectory(tests)
