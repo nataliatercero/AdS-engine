@@ -17,3 +17,7 @@ add_test(NAME test_effective_hamiltonian COMMAND test_effective_hamiltonian)
 add_executable(test_dmrg test_dmrg.cpp)
 target_link_libraries(test_dmrg PRIVATE dmrg_core)
 add_test(NAME test_dmrg COMMAND test_dmrg)
+
+add_executable(test_entanglement test_entanglement.cpp)
+target_link_libraries(test_entanglement PRIVATE dmrg_core)
+add_test(NAME test_entanglement COMMAND test_entanglement)

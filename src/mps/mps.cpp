@@ -1,6 +1,7 @@
 #include "dmrg/mps/mps.hpp"
 
 #include <Eigen/SVD>
+#include <cmath>
 #include <utility>
 
 namespace dmrg {
@@ -78,6 +79,28 @@ void Mps::canonicalize_right(Index downto) {
 Scalar Mps::norm() const {
     const Tensor3& c = sites_[static_cast<std::size_t>(orthogonality_center)];
     return as_matrix(c, c.dimension(0) * c.dimension(1), c.dimension(2)).norm();
+}
+
+Vector Mps::schmidt_values(Index cut) {
+    canonicalize_left(cut);
+    canonicalize_right(cut);
+
+    const Tensor3& c = sites_[static_cast<std::size_t>(cut)];
+    const Index dl = c.dimension(0);
+    const Index d = c.dimension(1);
+    const Index dr = c.dimension(2);
+
+    Eigen::BDCSVD<Matrix> svd(as_matrix(c, dl, d * dr), Eigen::ComputeThinU | Eigen::ComputeThinV);
+    return svd.singularValues();
+}
+
+Scalar von_neumann_entropy(const Vector& schmidt_values) {
+    Scalar s = 0.0;
+    for (Index i = 0; i < schmidt_values.size(); ++i) {
+        const Scalar p = schmidt_values(i) * schmidt_values(i);
+        if (p > Scalar(1e-300)) s -= p * std::log(p);
+    }
+    return s;
 }
 
 }  // namespace dmrg
