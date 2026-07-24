@@ -49,6 +49,12 @@ target_link_libraries(dmrg_core PUBLIC Eigen3::Eigen Spectra)
 
 target_compile_options(dmrg_core PUBLIC -Wall -Wextra -Wpedantic)
 
+# Defined PUBLIC (not just for effective_hamiltonian.cpp) so every translation
+# unit that includes <unsupported/Eigen/CXX11/Tensor> sees the same macro
+# state -- mixing threaded/non-threaded Tensor instantiations across TUs is
+# an ODR hazard.
+target_compile_definitions(dmrg_core PUBLIC EIGEN_USE_THREADS)
+
 add_executable(dmrg_ising apps/main.cpp)
 target_link_libraries(dmrg_ising PRIVATE dmrg_core)
 
