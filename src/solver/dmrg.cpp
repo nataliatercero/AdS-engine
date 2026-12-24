@@ -53,18 +53,20 @@ Scalar DmrgSolver::sweep_two_site() {
             guess = Eigen::Map<const Vector>(merged.data(), dim);
         }
 
+        // A small Krylov space is enough near convergence. Nearly degenerate local
+        // problems need a larger one, so it is enlarged if the solver does not converge.
         const Index nev = 1;
-        Index ncv = std::min(dim, std::max<Index>(2 * nev + 1, 6));
-        if (ncv <= nev) ncv = std::min(dim, nev + 1);
-
-        Spectra::SymEigsSolver<EffectiveHamiltonian> eigs(op, nev, ncv);
-        eigs.init(guess.data());
-        eigs.compute(Spectra::SortRule::SmallestAlge);
-        if (eigs.info() != Spectra::CompInfo::Successful) {
-            throw std::runtime_error("DmrgSolver: local eigensolver did not converge");
+        for (const Index krylov_dim : { Index(6), Index(24), Index(80) }) {
+            const Index ncv = std::min(dim, krylov_dim);
+            Spectra::SymEigsSolver<EffectiveHamiltonian> eigs(op, nev, ncv);
+            eigs.init(guess.data());
+            eigs.compute(Spectra::SortRule::SmallestAlge);
+            if (eigs.info() == Spectra::CompInfo::Successful) {
+                return { eigs.eigenvalues()(0), eigs.eigenvectors().col(0) };
+            }
+            if (ncv == dim) break;
         }
-
-        return { eigs.eigenvalues()(0), eigs.eigenvectors().col(0) };
+        throw std::runtime_error("DmrgSolver: local eigensolver did not converge");
     };
 
     for (Index l = 0; l < n - 1; ++l) {

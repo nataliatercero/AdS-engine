@@ -21,3 +21,7 @@ add_test(NAME test_dmrg COMMAND test_dmrg)
 add_executable(test_entanglement test_entanglement.cpp)
 target_link_libraries(test_entanglement PRIVATE dmrg_core)
 add_test(NAME test_entanglement COMMAND test_entanglement)
+
+add_executable(test_models test_models.cpp)
+target_link_libraries(test_models PRIVATE dmrg_core)
+add_test(NAME test_models COMMAND test_models)

@@ -64,5 +64,8 @@ target_link_libraries(dmrg_entanglement_scaling PRIVATE dmrg_core)
 add_executable(dmrg_benchmark apps/benchmark.cpp)
 target_link_libraries(dmrg_benchmark PRIVATE dmrg_core)
 
+add_executable(dmrg_models apps/models.cpp)
+target_link_libraries(dmrg_models PRIVATE dmrg_core)
+
 enable_testing()
 add_subdirectory(tests)
