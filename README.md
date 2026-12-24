@@ -2,19 +2,69 @@
 
 [![CI](https://github.com/nataliatercero/AdS-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/nataliatercero/AdS-engine/actions/workflows/ci.yml)
 
-A C++20 implementation of the two-site density matrix renormalization group (DMRG) on
-matrix product states (MPS). It finds ground states of the transverse-field Ising,
-Heisenberg and Bose-Hubbard chains, and measures their entanglement entropy. Every model is
-checked against exact results.
+Tensor networks for quantum many-body physics, written from scratch in C++20: ground states
+with DMRG, real-time dynamics with TEBD, and the spreading of quantum information measured with
+out-of-time-order correlators. Every result is checked against an exact solution.
 
-The long-term goal is to study entanglement and scrambling dynamics in quantum many-body
-systems. The current version covers ground states only.
+![Scrambling light cones in an integrable and a non-integrable chain of 41 spins](docs/scrambling.png)
 
-| Model | Physics reproduced | Checked against |
-|---|---|---|
-| Ising | Central charge of the critical point, area law | Free-fermion solution |
-| Bose-Hubbard | Mott plateau in the filling | Exact diagonalisation, 12 sites |
-| Heisenberg | Ground-state energy per site | Bethe ansatz |
+*One spin of a 41-spin chain is perturbed. The colour shows where the perturbation is felt later.
+It spreads inside a light cone (dashed: the maximum speed 2J of the integrable chain). In the
+integrable chain it passes and leaves the centre almost as it was. In the non-integrable chain
+the information stays scrambled inside the cone. Storing the full state of 41 spins would take
+35 TB; this simulation runs on a personal computer.*
+
+| Result | Checked against |
+|---|---|
+| Scrambling light cones (OTOC), 41 spins | Free-fermion solution |
+| Entanglement growth after a quench, 60 spins | Free-fermion solution |
+| Central charge of the critical Ising chain | Free-fermion solution |
+| Mott plateau of the Bose-Hubbard chain | Exact diagonalisation, 12 sites |
+| Heisenberg ground-state energy per site | Bethe ansatz |
+
+## Where classical simulation breaks down
+
+![Entanglement entropy after a quench for several bond dimensions](docs/entanglement_quench.png)
+
+Sixty spins start in a product state and evolve with the critical Ising Hamiltonian. The
+entanglement between the two halves grows linearly in time. A matrix product state of bond
+dimension χ can hold an entropy of at most log χ, so every simulation follows the exact curve and
+then falls away from it:
+
+| χ | Time at which the error in the entropy reaches 1% (1/J) |
+|---|---|
+| 16 | 3.2 |
+| 32 | 4.0 |
+| 64 | 4.8 |
+| 128 | 5.8 |
+
+Doubling the memory buys only a constant amount of extra time. This exponential cost is the reason
+why quantum dynamics is hard for classical computers, and a natural task for quantum simulators.
+
+## Scrambling
+
+The out-of-time-order correlator
+
+$$F_j(t) = \langle W(t)\, X_j\, W(t)\, X_j \rangle, \qquad W(t) = e^{iHt}\, X_c\, e^{-iHt}$$
+
+is 1 while the perturbation $X_c$ has not reached site $j$, and drops when the two operators stop
+commuting. The initial state has every spin along $x$, so $X_j = 1$ and
+
+$$F_j(t) = \langle\varphi| X_j |\varphi\rangle, \qquad |\varphi\rangle = e^{iHt}\, X_c\, e^{-iHt}|\psi\rangle.$$
+
+One evolution forward and one backward therefore give the correlator for all sites at once.
+The Hamiltonian is
+
+$$H = -J\sum_i Z_i Z_{i+1} - h\sum_i X_i - g\sum_i Z_i, \qquad h = J,$$
+
+which is solvable with free fermions for $g = 0$ and is not integrable for $g = 0.5J$.
+
+For $g = 0$ the 41-spin result differs from the exact correlator by at most 0.003, at any site and
+time. For $g = 0.5J$ there is no exact solution to compare with; halving χ from 128 to 64 changes
+the correlator by less than 0.02.
+
+This is the same protocol as in [QSimCore-Chaos](https://github.com/nataliatercero/QSimCore-Chaos),
+which stores the full state vector and is limited to small registers.
 
 ## Central charge of the critical Ising chain
 
@@ -97,6 +147,8 @@ The Heisenberg MPO stays real because $S^y S^y = -(iS^y)(iS^y)$ and $iS^y$ is a 
 
 ## How it works
 
+### Ground states: two-site DMRG
+
 1. The state is stored as an MPS of rank-3 tensors and brought to canonical form with SVDs.
 2. At each bond, the two neighbouring tensors are merged and optimised together. The local
    ground state is found with a Lanczos-type solver ([Spectra](https://spectralib.org)).
@@ -106,6 +158,15 @@ The Heisenberg MPO stays real because $S^y S^y = -(iS^y)(iS^y)$ and $iS^y$ is a 
    relative singular-value cutoff.
 5. Left and right environments are updated during the sweep, and sweeps repeat until the
    energy change falls below the tolerance.
+
+### Real-time evolution: TEBD
+
+1. The Hamiltonian is split into terms on even and odd bonds, and $e^{-iH\,dt}$ becomes a sequence
+   of two-site gates (second-order Trotter decomposition, with error proportional to $dt^2$).
+2. After each gate the state is split with an SVD and truncated. The orthogonality centre is
+   always at the gate, which makes the truncation optimal.
+3. The weight discarded in every truncation is accumulated and reported, as a measure of how far
+   the result can be trusted.
 
 ## Build
 
@@ -126,6 +187,8 @@ ctest --test-dir build --output-on-failure
 | `dmrg_entanglement_scaling` | Entropy scaling and central-charge fit (takes a couple of minutes) |
 | `dmrg_models heisenberg` | Heisenberg energies in the table above |
 | `dmrg_models bose-hubbard <U/t> <mu/t> ...` | Filling and entropy for each chemical potential |
+| `dmrg_dynamics quench <N> <h> <g> <dt> <t_max> <chi>` | Entropy of every cut after a quench |
+| `dmrg_dynamics otoc <N> <h> <g> <dt> <t_max> <samples> <chi>` | Out-of-time-order correlator for every site |
 | `dmrg_benchmark` | Time per sweep for several chain lengths and bond dimensions |
 
 To reproduce the figures (requires NumPy, SciPy and Matplotlib):
@@ -134,37 +197,54 @@ To reproduce the figures (requires NumPy, SciPy and Matplotlib):
 ./build/dmrg_entanglement_scaling > scaling.txt
 python scripts/plot_entanglement.py scaling.txt docs/entanglement_scaling.png
 python scripts/plot_bose_hubbard.py docs/bose_hubbard_filling.png
+python scripts/plot_dynamics.py docs
 ```
 
-The second figure reads the files in `data/`, which hold the output of `dmrg_models` and of the
-independent `scripts/exact_bose_hubbard.py`.
+The last two scripts read the files in `data/`, which hold the output of `dmrg_models`,
+`dmrg_dynamics` and the independent `scripts/exact_bose_hubbard.py`. The dynamics data come from:
+
+```
+dmrg_dynamics otoc 41 1 0 0.05 5 25 128      # integrable
+dmrg_dynamics otoc 41 1 0.5 0.05 5 25 128    # non-integrable
+dmrg_dynamics quench 60 1 0 0.05 8 <chi>     # chi = 16, 32, 64, 128
+```
+
+The runs with χ = 128 take about 10 minutes each.
 
 ## Tests
 
 - **MPO:** the three Hamiltonians match dense matrices built independently, for up to 4 or 5 sites.
 - **DMRG:** energies match exact diagonalisation to within 1e-8, for Ising (6 sites),
   Heisenberg (8 sites) and Bose-Hubbard (5 sites, two chemical potentials).
+- **Dynamics:** state, entropies and OTOC match the exact evolution of 8 spins, and the Trotter error
+  falls by a factor of 4 when the time step is halved.
 - **Entanglement:** product states have zero entropy and a Bell pair has log 2.
 - **MPS, environments and effective Hamiltonian:** unit tests for each component.
 
 ## Layout
 
 ```
-include/dmrg/   Public headers (mps, mpo, environment, solver)
+include/dmrg/   Public headers (mps, mpo, environment, solver, dynamics)
 src/            Implementation
 apps/           Programs listed above
 tests/          Unit tests
-scripts/        Plotting and exact diagonalisation
-data/           Data behind the Bose-Hubbard figure
+scripts/        Plotting and exact reference solutions
+data/           Data behind the figures
 ```
 
 ## References
 
 - S. R. White, *Density matrix formulation for quantum renormalization groups*,
   Phys. Rev. Lett. 69, 2863 (1992).
+- G. Vidal, *Efficient simulation of one-dimensional quantum many-body systems*,
+  Phys. Rev. Lett. 93, 040502 (2004).
 - U. Schollwöck, *The density-matrix renormalization group in the age of matrix product
   states*, Ann. Phys. 326, 96 (2011).
 - M. P. A. Fisher et al., *Boson localization and the superfluid-insulator transition*,
   Phys. Rev. B 40, 546 (1989).
+- P. Calabrese and J. Cardy, *Evolution of entanglement entropy in one-dimensional systems*,
+  J. Stat. Mech. P04010 (2005).
+- C.-J. Lin and O. I. Motrunich, *Out-of-time-ordered correlators in a quantum Ising chain*,
+  Phys. Rev. B 97, 144304 (2018).
 - P. Calabrese and J. Cardy, *Entanglement entropy and quantum field theory*,
   J. Stat. Mech. P06002 (2004).

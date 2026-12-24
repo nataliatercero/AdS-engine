@@ -39,6 +39,8 @@ add_library(dmrg_core
   src/mpo/mpo.cpp
   src/solver/effective_hamiltonian.cpp
   src/solver/dmrg.cpp
+  src/dynamics/complex_mps.cpp
+  src/dynamics/tebd.cpp
 )
 
 target_include_directories(dmrg_core PUBLIC
@@ -66,6 +68,9 @@ target_link_libraries(dmrg_benchmark PRIVATE dmrg_core)
 
 add_executable(dmrg_models apps/models.cpp)
 target_link_libraries(dmrg_models PRIVATE dmrg_core)
+
+add_executable(dmrg_dynamics apps/dynamics.cpp)
+target_link_libraries(dmrg_dynamics PRIVATE dmrg_core)
 
 enable_testing()
 add_subdirectory(tests)
