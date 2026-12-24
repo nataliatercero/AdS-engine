@@ -43,3 +43,6 @@ Desktop.ini
 # Any hidden file or directory (editor/tool state, local config, etc.)
 .*
 !.gitignore
+
+# CI configuration is tracked
+!.github/
